@@ -28,6 +28,8 @@ AVD网址：`https://avd.aliyun.com/`
 
 `python3 avd_spider.py -t nonvd -p 2841 -s 2000-01-18 > ./nonvd_all_run.log 2>&1`
 
+`python3 avd_spider.py -t nonvd -p 367,2840 -s 2000-01-18 > ./nonvd_all_run.log 2>&1`
+
 定时任务
 
 `35 8 * * * cd /home/blingsec/AVD-spider;/home/blingsec/crontab/avd_daily.sh > /home/blingsec/crontab/avd.log 2>&1; /usr/bin/python3 /home/blingsec/mail.py -s shenyanjian@blingsec.cn,gaopeng@blingsec.cn -c avd_update -sub avd_update -in /home/blingsec/crontab/avd.log`

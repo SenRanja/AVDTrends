@@ -2,6 +2,8 @@
 
 import time
 import requests as rq
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from bs4 import BeautifulSoup
 import re
 from datetime import datetime, timedelta
@@ -114,7 +116,7 @@ def timeCompare(time1, time2):
         return False
 
 
-def avdSpider(vul_type="high-risk", page=30, stop_time=None):
+def avdSpider(vul_type="high-risk", page=(1, 30), stop_time=None):
     """爬虫主要函数，用来先爬取每页，然后提取单个漏洞介绍详情爬取数据。
 
     Args:
@@ -130,10 +132,23 @@ def avdSpider(vul_type="high-risk", page=30, stop_time=None):
     session.timeout = 50
     session.headers = headers
     session.verify = False
+    session.timeout = 20
     session.proxies = {
         'https': https_proxy,
         'http': http_proxy
                 }
+    retries = Retry(
+                    total=10,  # 最大重试次数
+                    backoff_factor=3,  # 指数退避因子，当设置为0.1时，表示在第n次重试之前等待"2^n * backoff_factor"秒
+                    status_forcelist=[500, 502, 503, 504],
+                    raise_on_status=False,
+                    connect=5,
+                    read=5,
+                    )
+    adapter = HTTPAdapter(max_retries=retries)
+    session.mount('http://', adapter)
+    session.mount('https://', adapter)
+
     # 非CVE漏洞库路径：https://avd.aliyun.com/nonvd/list
     # 高危漏洞库数据：https://avd.aliyun.com/high-risk/list
     base_url = "https://avd.aliyun.com/"
@@ -151,7 +166,7 @@ def avdSpider(vul_type="high-risk", page=30, stop_time=None):
 
     try:
         # 发送请求获取第N页，爬取多少页
-        for PAGE_NUMBER in range(1, page+1):
+        for PAGE_NUMBER in range(page[0], page[1]):
             # 网络IO 访问获取漏洞页
             res = session.get(page_url.format(PAGE_NUMBER=PAGE_NUMBER))
             soup = BeautifulSoup(res.text, 'html.parser')
@@ -203,11 +218,17 @@ def avdSpider(vul_type="high-risk", page=30, stop_time=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("-t", "--vul_type", help="'nonvd'（爬非CVE库）或 'high-risk'（爬高危漏洞库）", choices=["high-risk", "nonvd"])
-    parser.add_argument("-p", "--page", type=int, help="最多爬多少页，建议30")
+    parser.add_argument("-p", "--page", help="最多爬多少页，建议30\n也可以写爬第几页到第几页，如 '367,2840'")
+    parser.add_argument("-ps", "--page_segment", help="")
     parser.add_argument("-s", "--stop_time", help="如'2023-05-18'")
     args = parser.parse_args()
-
-    avdSpider(vul_type=args.vul_type, page=args.page, stop_time=args.stop_time)
+    if ',' not in args.page:
+        page = (1, int(args.page)+1)
+    else:
+        start_page = int(args.page.split(',')[0])
+        end_page = int(args.page.split(',')[1])
+        page = (start_page, end_page+1)
+    avdSpider(vul_type=args.vul_type, page=page, stop_time=args.stop_time)
     # while True:
     #     schedule.run_pending()
     #     time.sleep(1)
