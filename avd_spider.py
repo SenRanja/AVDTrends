@@ -191,10 +191,11 @@ def avdSpider(vul_type="high-risk", page=(1, 30), stop_time=None):
                 # print(cve_id)
                 # 输出时间
                 published_time = divs[2].getText(strip=True)
-                # 如果时间早过或者等于 stop_time 就停止运行
-                if timeCompare(published_time, stop_time):
-                    STOP_FLAG = True
-                    break
+                if published_time!="":
+                    # 如果时间早过或者等于 stop_time 就停止运行
+                    if timeCompare(published_time, stop_time):
+                        STOP_FLAG = True
+                        break
 
                 # print(published_time)
                 # 输出具体AVD漏洞地址
